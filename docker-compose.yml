@@ -1,0 +1,16 @@
+services:
+  database:
+    image: postgres:latest
+    container_name: schedule_database
+    environment:
+      POSTGRES_USER: guest
+      POSTGRES_PASSWORD: guest12345
+      POSTGRES_DB: mindra_schedule
+      PGDATA: /postgres/data
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/postgres/data
+  
+volumes:
+  postgres_data:
