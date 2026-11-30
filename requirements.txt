@@ -6,3 +6,5 @@ python-dotenv
 alembic
 phonenumbers
 email-validator
+PyJWT
+bcrypt
