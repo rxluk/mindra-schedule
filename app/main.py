@@ -1,8 +1,9 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.core.config import LOG_LEVEL
+from app.core.config import LOG_LEVEL, RATE_LIMIT_DEFAULT, RATE_LIMIT_WINDOW_SECONDS
+from app.dependencies import rate_limit
 from app.routers import appointments, auth, availability, persons, services
 
 
@@ -18,11 +19,13 @@ app = FastAPI(
     version="0.1.0.0",
 )
 
+default_rate_limit = [Depends(rate_limit(RATE_LIMIT_DEFAULT, RATE_LIMIT_WINDOW_SECONDS))]
+
 app.include_router(auth.router)
-app.include_router(persons.router)
-app.include_router(services.router)
-app.include_router(availability.router)
-app.include_router(appointments.router)
+app.include_router(persons.router, dependencies=default_rate_limit)
+app.include_router(services.router, dependencies=default_rate_limit)
+app.include_router(availability.router, dependencies=default_rate_limit)
+app.include_router(appointments.router, dependencies=default_rate_limit)
 
 
 @app.get("/")

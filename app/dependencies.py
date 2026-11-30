@@ -1,13 +1,16 @@
+import logging
 from dataclasses import dataclass
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.database.postgres import get_db
+from app.database.redis import redis_client
 
 from app.repository.company_repository import CompanyRepository
 from app.repository.person_repository import PersonRepository
@@ -16,12 +19,16 @@ from app.repository.availability_repository import AvailabilityRepository
 from app.repository.appointment_repository import AppointmentRepository
 from app.repository.role_repository import RoleRepository
 from app.repository.user_repository import UserRepository
+from app.repository.redis.rate_limit_repository import RateLimitRepository
 
 from app.services.auth_service import AuthService
 from app.services.person_service import PersonService
 from app.services.service_service import ServiceService
 from app.services.availability_service import AvailabilityService
 from app.services.appointment_service import AppointmentService
+
+
+logger = logging.getLogger(__name__)
 
 
 DatabaseSession = Annotated[Session, Depends(get_db)]
@@ -55,6 +62,10 @@ def get_user_repository(db: DatabaseSession) -> UserRepository:
     return UserRepository(db)
 
 
+def get_rate_limit_repository() -> RateLimitRepository:
+    return RateLimitRepository(redis_client)
+
+
 CompanyRepositoryDep = Annotated[CompanyRepository, Depends(get_company_repository)]
 PersonRepositoryDep = Annotated[PersonRepository, Depends(get_person_repository)]
 ServiceRepositoryDep = Annotated[ServiceRepository, Depends(get_service_repository)]
@@ -62,6 +73,7 @@ AvailabilityRepositoryDep = Annotated[AvailabilityRepository, Depends(get_availa
 AppointmentRepositoryDep = Annotated[AppointmentRepository, Depends(get_appointment_repository)]
 RoleRepositoryDep = Annotated[RoleRepository, Depends(get_role_repository)]
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
+RateLimitRepositoryDep = Annotated[RateLimitRepository, Depends(get_rate_limit_repository)]
 
 
 def get_auth_service(
@@ -170,3 +182,24 @@ def require_permission(permission: str):
         return current_user
 
     return check_permission
+
+
+def rate_limit(limit: int, seconds: int):
+    def check_rate_limit(request: Request, rate_limit_repository: RateLimitRepositoryDep) -> None:
+        client_ip = request.client.host if request.client else "unknown"
+        key = f"rate_limit:{request.scope['route'].path}:{client_ip}"
+
+        try:
+            count = rate_limit_repository.increment(key, seconds)
+        except RedisError:
+            logger.warning("Redis unavailable, rate limit skipped for %s", request.url.path)
+            return
+
+        if count > limit:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "Too many requests. Try again later.",
+                headers={"Retry-After": str(seconds)},
+            )
+
+    return check_rate_limit

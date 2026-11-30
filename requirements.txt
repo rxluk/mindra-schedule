@@ -8,3 +8,4 @@ phonenumbers
 email-validator
 PyJWT
 bcrypt
+redis
