@@ -16,7 +16,93 @@ O desenvolvimento será incremental, priorizando inicialmente as funcionalidades
 
 - **Python**: Linguagem de programação
 - **FastAPI**: Framework para desenvolvimento da API
+- **Pydantic**: Validação dos dados de entrada e saída
+- **SQLAlchemy**: ORM para acesso ao banco de dados
+- **Alembic**: Versionamento do banco de dados (migrations)
 - **PostgreSQL**: Banco de dados relacional
+- **Redis**: Armazenamento dos contadores do rate limiting
+- **PyJWT**: Geração e validação dos tokens de autenticação
+- **bcrypt**: Hash das senhas
+- **Docker Compose**: Execução do PostgreSQL e do Redis
+
+## Como rodar
+
+### Pré-requisitos
+
+- Python 3.12 ou superior
+- Docker com Docker Compose
+
+### 1. Criar e ativar o ambiente virtual
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+No Windows, ative com `venv\Scripts\activate`.
+
+### 2. Instalar as dependências
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+### 3. Configurar o `.env`
+
+```bash
+cp .env.example .env
+```
+
+Preencha as variáveis:
+
+| Variável | Descrição | Exemplo |
+|---|---|---|
+| `POSTGRES_USER` | Usuário do PostgreSQL | `guest` |
+| `POSTGRES_PASSWORD` | Senha do PostgreSQL | `guest12345` |
+| `POSTGRES_DB` | Nome do banco | `mindra_schedule` |
+| `POSTGRES_HOST` | Host do PostgreSQL | `localhost` |
+| `POSTGRES_PORT` | Porta do PostgreSQL | `5432` |
+| `REDIS_HOST` | Host do Redis | `localhost` |
+| `REDIS_PORT` | Porta do Redis | `6379` |
+| `REDIS_USERNAME` | Usuário do Redis | `mindra` |
+| `REDIS_PASSWORD` | Senha do Redis | `redis12345` |
+| `RATE_LIMIT_WINDOW_SECONDS` | Janela do rate limit, em segundos | `60` |
+| `RATE_LIMIT_DEFAULT` | Requisições por janela nas rotas autenticadas | `100` |
+| `RATE_LIMIT_LOGIN` | Requisições por janela no login | `5` |
+| `RATE_LIMIT_REGISTER` | Requisições por janela no cadastro | `3` |
+| `LOG_LEVEL` | Nível de log (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `INFO` |
+| `SECRET_KEY` | Chave de assinatura do JWT (mínimo de 32 caracteres) | veja abaixo |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do token, em minutos | `1440` |
+
+Para gerar a `SECRET_KEY`:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+### 4. Subir o PostgreSQL e o Redis
+
+```bash
+docker compose up -d
+```
+
+Os containers usam as credenciais definidas no `.env`.
+
+### 5. Criar as tabelas
+
+```bash
+python3 -m alembic upgrade head
+```
+
+Cria as tabelas e insere as permissões padrão.
+
+### 6. Rodar a aplicação
+
+```bash
+python3 -m uvicorn app.main:app --reload
+```
+
+A documentação interativa (Swagger) fica disponível em http://127.0.0.1:8000/docs.
 
 ## Funcionalidades
 
