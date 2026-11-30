@@ -1,8 +1,9 @@
 import logging
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import LOG_LEVEL, RATE_LIMIT_DEFAULT, RATE_LIMIT_WINDOW_SECONDS
+from app.core.config import CORS_ORIGINS, LOG_LEVEL, RATE_LIMIT_DEFAULT, RATE_LIMIT_WINDOW_SECONDS
 from app.dependencies import rate_limit
 from app.routers import appointments, auth, availability, persons, services
 
@@ -17,6 +18,14 @@ app = FastAPI(
     title="Mindra Schedule",
     description="API de agendamento de serviços.",
     version="0.1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Retry-After"],
 )
 
 default_rate_limit = [Depends(rate_limit(RATE_LIMIT_DEFAULT, RATE_LIMIT_WINDOW_SECONDS))]
