@@ -1,4 +1,6 @@
 
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.models.available_day import AvailableDay
@@ -11,6 +13,9 @@ from app.schemas.availability import (
     SlotResponse,
     SlotUpdate,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class AvailabilityService:
@@ -120,8 +125,13 @@ class AvailabilityService:
 
             return response
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to create slot for person %s", person_id)
             raise
 
     def get_by_id(
@@ -222,8 +232,13 @@ class AvailabilityService:
 
             return response
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to update slot %s", slot_id)
             raise
 
     def delete(
@@ -256,6 +271,13 @@ class AvailabilityService:
 
             self.db.commit()
 
+            logger.info("Slot %s deleted", slot_id)
+
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to delete slot %s", slot_id)
             raise

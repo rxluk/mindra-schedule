@@ -1,9 +1,14 @@
 
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.models.person import Person
 from app.repository.person_repository import PersonRepository
 from app.schemas.person import PersonCreate, PersonUpdate
+
+
+logger = logging.getLogger(__name__)
 
 
 class PersonService:
@@ -36,6 +41,8 @@ class PersonService:
                         "Person is already registered in this company."
                     )
 
+                logger.info("Person %s linked to company %s", existing_person.id, company_id)
+
                 person = existing_person
 
             else:
@@ -50,8 +57,13 @@ class PersonService:
             self.db.commit()
             return person
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to create person in company %s", company_id)
             raise
 
     def get_by_id(
@@ -96,6 +108,11 @@ class PersonService:
             self.db.commit()
             return person
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to update person %s", person_id)
             raise

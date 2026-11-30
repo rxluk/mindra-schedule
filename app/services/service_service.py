@@ -1,9 +1,14 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.models.service import Service
 from app.repository.person_repository import PersonRepository
 from app.repository.service_repository import ServiceRepository
 from app.schemas.service import ServiceCreate, ServiceUpdate
+
+
+logger = logging.getLogger(__name__)
 
 
 class ServiceService:
@@ -42,8 +47,13 @@ class ServiceService:
             self.db.commit()
             return service
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to create service for person %s", person_id)
             raise
 
     def get_by_id(
@@ -94,8 +104,13 @@ class ServiceService:
             self.db.commit()
             return service
 
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to update service %s", service_id)
             raise
 
     def delete(
@@ -115,6 +130,13 @@ class ServiceService:
 
             self.db.commit()
 
+            logger.info("Service %s deleted", service_id)
+
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to delete service %s", service_id)
             raise

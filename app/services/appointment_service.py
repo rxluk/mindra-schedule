@@ -1,4 +1,5 @@
 
+import logging
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy.orm import Session
@@ -10,6 +11,9 @@ from app.repository.availability_repository import AvailabilityRepository
 from app.repository.person_repository import PersonRepository
 from app.repository.service_repository import ServiceRepository
 from app.schemas.appointment import AppointmentCreate, AppointmentUpdate
+
+
+logger = logging.getLogger(__name__)
 
 
 class AppointmentService:
@@ -143,10 +147,18 @@ class AppointmentService:
             appointment = self.appointment_repository.create(appointment)
 
             self.db.commit()
+
+            logger.info("Appointment %s created", appointment.id)
+
             return appointment
+
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
 
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to create appointment for person %s", person_id)
             raise
 
     def get_by_id(
@@ -231,8 +243,16 @@ class AppointmentService:
             self.appointment_repository.update(appointment)
 
             self.db.commit()
+
+            logger.info("Appointment %s rescheduled", appointment_id)
+
             return appointment
+
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
 
         except Exception:
             self.db.rollback()
+            logger.exception("Failed to update appointment %s", appointment_id)
             raise
