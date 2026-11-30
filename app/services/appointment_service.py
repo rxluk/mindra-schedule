@@ -256,3 +256,78 @@ class AppointmentService:
             self.db.rollback()
             logger.exception("Failed to update appointment %s", appointment_id)
             raise
+
+    def _change_status(
+        self,
+        company_id: int,
+        person_id: int,
+        appointment_id: int,
+        status: AppointmentStatus,
+    ) -> Appointment:
+        try:
+            appointment = self.get_by_id(
+                company_id,
+                person_id,
+                appointment_id,
+            )
+
+            if appointment.status != AppointmentStatus.SCHEDULED.value:
+                raise ValueError("Only scheduled appointments can change status.")
+
+            appointment.status = status.value
+
+            self.appointment_repository.update(appointment)
+
+            self.db.commit()
+
+            logger.info("Appointment %s marked as %s", appointment_id, status.value)
+
+            return appointment
+
+        except (LookupError, ValueError):
+            self.db.rollback()
+            raise
+
+        except Exception:
+            self.db.rollback()
+            logger.exception("Failed to change status of appointment %s", appointment_id)
+            raise
+
+    def cancel(
+        self,
+        company_id: int,
+        person_id: int,
+        appointment_id: int,
+    ) -> Appointment:
+        return self._change_status(
+            company_id,
+            person_id,
+            appointment_id,
+            AppointmentStatus.CANCELLED,
+        )
+
+    def complete(
+        self,
+        company_id: int,
+        person_id: int,
+        appointment_id: int,
+    ) -> Appointment:
+        return self._change_status(
+            company_id,
+            person_id,
+            appointment_id,
+            AppointmentStatus.COMPLETED,
+        )
+
+    def mark_no_show(
+        self,
+        company_id: int,
+        person_id: int,
+        appointment_id: int,
+    ) -> Appointment:
+        return self._change_status(
+            company_id,
+            person_id,
+            appointment_id,
+            AppointmentStatus.NO_SHOW,
+        )

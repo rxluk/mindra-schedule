@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI
 
 from app.core.config import LOG_LEVEL
-from app.routers import auth
+from app.routers import appointments, auth, availability, persons, services
 
 
 logging.basicConfig(
@@ -19,6 +19,10 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(persons.router)
+app.include_router(services.router)
+app.include_router(availability.router)
+app.include_router(appointments.router)
 
 
 @app.get("/")
