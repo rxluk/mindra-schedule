@@ -24,6 +24,7 @@ O desenvolvimento será incremental, priorizando inicialmente as funcionalidades
 - **PyJWT**: Geração e validação dos tokens de autenticação
 - **bcrypt**: Hash das senhas
 - **Docker Compose**: Execução do PostgreSQL e do Redis
+- **HTML, CSS e JavaScript**: Front-end, sem frameworks nem etapa de build
 
 ## Como rodar
 
@@ -71,6 +72,7 @@ Preencha as variáveis:
 | `RATE_LIMIT_LOGIN` | Requisições por janela no login | `5` |
 | `RATE_LIMIT_REGISTER` | Requisições por janela no cadastro | `3` |
 | `LOG_LEVEL` | Nível de log (`DEBUG`, `INFO`, `WARNING`, `ERROR`) | `INFO` |
+| `CORS_ORIGINS` | Origens do front-end autorizadas, separadas por vírgula | `http://localhost:5500,http://127.0.0.1:5500` |
 | `SECRET_KEY` | Chave de assinatura do JWT (mínimo de 32 caracteres) | veja abaixo |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do token, em minutos | `1440` |
 
@@ -103,6 +105,22 @@ python3 -m uvicorn app.main:app --reload
 ```
 
 A documentação interativa (Swagger) fica disponível em http://127.0.0.1:8000/docs.
+
+### 7. Rodar o front-end
+
+Em outro terminal, na raiz do projeto:
+
+```bash
+python3 -m http.server 5500 --directory frontend
+```
+
+Se estiver dentro da pasta `frontend/`, rode sem o `--directory`:
+
+```bash
+python3 -m http.server 5500
+```
+
+Acesse http://localhost:5500. A API precisa estar rodando.
 
 ## Funcionalidades
 
